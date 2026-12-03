@@ -1,0 +1,122 @@
+
+### Get all pods
+GET http://localhost:5000/api/pods
+
+
+### Create employee
+POST http://localhost:5000/api/employees
+Content-Type: application/json
+
+{
+  "code": "EMP-TEST-001",
+  "name": "Test Employee",
+  "pod": "6b11c59fe378b5aebe62e420",
+  "preferredWeeklyOff": 0
+}
+
+
+### Update employee
+PUT http://localhost:5000/api/employees/6b11c59fe378b5aebe62e420
+Content-Type: application/json
+
+{
+  "name": "Test Employee Updated",
+  "preferredWeeklyOff": 6
+}
+
+
+### Verify employee
+GET http://localhost:5000/api/employees
+
+### Deactivate employee
+PATCH http://localhost:5000/api/employees/6b11c59fe378b5aebe62e420/deactivate
+
+
+
+### Create a test pod
+POST http://localhost:5000/api/pods
+Content-Type: application/json
+
+{
+  "name": "Pod Test"
+}
+
+### List pods
+GET http://localhost:5000/api/pods
+
+### Update pod name
+# Replace POD_ID with the _id returned by Create a test pod
+PUT http://localhost:5000/api/pods/6b11c59fe378b5aebe62e418
+Content-Type: application/json
+
+{
+  "name": "Pod Test Updated"
+}
+
+### Create an employee in the test pod
+# Replace POD_ID with the same pod ID
+POST http://localhost:5000/api/employees
+Content-Type: application/json
+
+{
+  "code": "EMP-POD-TEST",
+  "name": "Pod Lead Test",
+  "pod": "6b11c59fe378b5aebe62e418",
+  "preferredWeeklyOff": 0
+}
+
+### Assign employee as pod lead
+# Replace POD_ID and EMPLOYEE_ID with returned IDs
+PUT http://localhost:5000/api/pods/6b11c59fe378b5aebe62e418
+Content-Type: application/json
+
+{
+  "lead": "EMP001"
+}
+
+### Verify pod and populated lead
+GET http://localhost:5000/api/pods
+
+
+
+
+### Create a brand
+POST http://localhost:5000/api/brands
+Content-Type: application/json
+
+{
+  "name": "TestBrand",
+  "homePod": "PASTE_EXISTING_POD_OBJECT_ID",
+  "notes": "Temporary brand for API testing"
+}
+
+### List brands
+GET http://localhost:5000/api/brands
+
+### Update brand
+# Replace BRAND_ID with the ID returned above
+PUT http://localhost:5000/api/brands/6b11c59fe378b5aebe62e44a
+Content-Type: application/json
+
+{
+  "name": "TestBrand Updated",
+  "notes": "Updated brand notes"
+}
+
+### Change brand home pod
+# Replace BRAND_ID and POD_ID with real IDs
+PUT http://localhost:5000/api/brands/6b11c59fe378b5aebe62e44a
+Content-Type: application/json
+
+{
+  "homePod": "6b11c59fe378b5aebe62e418"
+}
+
+### Test invalid pod reference
+POST http://localhost:5000/api/brands
+Content-Type: application/json
+
+{
+  "name": "InvalidBrand",
+  "homePod": "000000000000000000000000"
+}

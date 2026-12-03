@@ -1,0 +1,13 @@
+{
+  "name": "datastraw-roster-shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./calendar": "./calendar/Calendar.js",
+    "./seedData": "./seedData.js"
+  },
+  "scripts": {
+    "test": "node --test calendar/Calendar.test.js"
+  }
+}
