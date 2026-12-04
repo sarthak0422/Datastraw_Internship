@@ -54,3 +54,65 @@ test('requiredStaff: default, weekday override, date override, closed day', () =
   const closed = { ...p, calendarType: CALENDAR_TYPES.NO_SUNDAY_NO_HOLIDAYS };
   assert.equal(requiredStaff(closed, '2027-01-03', holidays), 0); // Sunday
 });
+
+
+
+test("weekday rejects malformed dates", () => {
+  assert.throws(() => weekday("2027-1-01"), /Invalid date format/);
+});
+
+test("weekday rejects impossible dates", () => {
+  assert.throws(() => weekday("2027-02-30"), /Invalid calendar date/);
+});
+
+test("datesInMonth rejects invalid months", () => {
+  assert.throws(() => datesInMonth("2027-13"), /Invalid month/);
+  assert.throws(() => datesInMonth("January-2027"), /Invalid month/);
+});
+
+test("datesInMonth handles leap years correctly", () => {
+  assert.equal(datesInMonth("2028-02").length, 29);
+  assert.equal(datesInMonth("2027-02").length, 28);
+});
+
+test("isOperating rejects unknown calendar types", () => {
+  const process = { calendarType: "UNKNOWN" };
+
+  assert.throws(
+    () => isOperating(process, "2027-01-01", holidays),
+    /Unknown calendarType/
+  );
+});
+
+test("isOperating requires holidays to be a Set", () => {
+  const process = { calendarType: CALENDAR_TYPES.ALL_365 };
+
+  assert.throws(
+    () => isOperating(process, "2027-01-01", []),
+    /holidays must be a Set/
+  );
+});
+
+test("date override does not open a non-operating day", () => {
+  const process = {
+    calendarType: CALENDAR_TYPES.NO_SUNDAY_NO_HOLIDAYS,
+    minStaff: 2,
+    minStaffOverrides: [
+      { date: "2027-01-03", minStaff: 5 },
+    ],
+    weekdayOverrides: [],
+  };
+
+  assert.equal(requiredStaff(process, "2027-01-03", holidays), 0);
+});
+
+test("requiredStaff returns zero on public holidays for closed calendars", () => {
+  const process = {
+    calendarType: CALENDAR_TYPES.ALL_EXCEPT_HOLIDAYS,
+    minStaff: 2,
+    minStaffOverrides: [],
+    weekdayOverrides: [],
+  };
+
+  assert.equal(requiredStaff(process, "2027-01-26", holidays), 0);
+});

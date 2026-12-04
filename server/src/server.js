@@ -9,6 +9,12 @@ import dataRoutes from "./routes/data.routes.js";
 import employeeRoutes from "./routes/employee.routes.js";
 import podRoutes from "./routes/pod.routes.js";
 import brandRoutes from "./routes/brand.routes.js";
+import processRoutes from "./routes/process.routes.js";
+import assignmentRoutes from "./routes/assignment.routes.js";
+import holidayRoutes from "./routes/holiday.routes.js";
+import leaveRoutes from "./routes/leave.routes.js";
+import schedulingRoutes from "./routes/scheduling.routes.js";
+import availabilityRoutes from "./routes/availability.routes.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -30,6 +36,12 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/pods", podRoutes);
 app.use("/api/brands", brandRoutes);
+app.use("/api/processes", processRoutes);
+app.use("/api/assignments", assignmentRoutes);
+app.use("/api/holidays", holidayRoutes);
+app.use("/api/leaves", leaveRoutes);
+app.use("/api/scheduling", schedulingRoutes);
+app.use("/api/scheduling/availability", availabilityRoutes);
 app.use("/api", dataRoutes);
 
 app.use((err, req, res, next) => {

@@ -120,3 +120,241 @@ Content-Type: application/json
   "name": "InvalidBrand",
   "homePod": "000000000000000000000000"
 }
+
+
+
+### 1. Get existing brands
+GET http://localhost:5000/api/brands
+
+
+### 2. Create a temporary process
+# Replace BRAND_ID with an actual Brand ObjectId.
+POST http://localhost:5000/api/processes
+Content-Type: application/json
+
+{
+  "brand": "6b11c59fe378b5aebe62e44b",
+  "name": "TEST_PROCESS",
+  "calendarType": "ALL_365",
+  "minStaff": 2,
+  "shift": {
+    "name": "GENERAL",
+    "start": "09:00",
+    "end": "18:00"
+  },
+  "minStaffOverrides": [
+    {
+      "date": "2027-01-20",
+      "minStaff": 3
+    }
+  ],
+  "weekdayOverrides": [
+    {
+      "weekday": 1,
+      "minStaff": 3
+    }
+  ]
+}
+
+
+### 3. List processes
+GET http://localhost:5000/api/processes
+
+
+### 4. Update the temporary process
+# Replace PROCESS_ID with the ID returned in step 2.
+PUT http://localhost:5000/api/processes/6b11c59fe378b5aebe62e461
+Content-Type: application/json
+
+{
+  "minStaff": 1,
+  "shift": {
+    "name": "MORNING",
+    "start": "06:00",
+    "end": "15:00"
+  }
+}
+
+
+### 5. Test invalid calendar type
+POST http://localhost:5000/api/processes
+Content-Type: application/json
+
+{
+  "brand": "BRAND_ID",
+  "name": "INVALID_PROCESS",
+  "calendarType": "INVALID_TYPE",
+  "minStaff": 1
+}
+
+
+### 6. Delete temporary process
+# Replace PROCESS_ID with the temporary process ID.
+DELETE http://localhost:5000/api/processes/6b11c59fe378b5aebe62e461
+
+
+### 7. Verify process list
+GET http://localhost:5000/api/processes
+
+
+
+### Get employees
+GET http://localhost:5000/api/employees
+
+### Get processes
+GET http://localhost:5000/api/processes
+
+### Get assignments
+GET http://localhost:5000/api/assignments
+
+### Create assignment
+POST http://localhost:5000/api/assignments
+Content-Type: application/json
+
+{
+  "employee": "6b11c59fe378b5aebe62e425",
+  "process": "PROCESS_ID",
+  "role": "BACKUP"
+}
+
+### Update assignment role
+PUT http://localhost:5000/api/assignments/ASSIGNMENT_ID
+Content-Type: application/json
+
+{
+  "role": "PRIMARY"
+}
+
+### Duplicate assignment - should fail
+POST http://localhost:5000/api/assignments
+Content-Type: application/json
+
+{
+  "employee": "EMPLOYEE_ID",
+  "process": "PROCESS_ID",
+  "role": "BACKUP"
+}
+
+### Delete assignment
+DELETE http://localhost:5000/api/assignments/ASSIGNMENT_ID
+
+### Create temporary holiday
+POST http://localhost:5000/api/holidays
+Content-Type: application/json
+
+{
+  "date": "2027-01-26",
+  "name": "TEST_HOLIDAY"
+}
+
+### Update holiday
+PUT http://localhost:5000/api/holidays/HOLIDAY_ID
+Content-Type: application/json
+
+{
+  "name": "UPDATED_TEST_HOLIDAY"
+}
+
+### Duplicate holiday date - should fail
+POST http://localhost:5000/api/holidays
+Content-Type: application/json
+
+{
+  "date": "2027-01-15",
+  "name": "DUPLICATE_TEST"
+}
+
+### Delete temporary holiday
+DELETE http://localhost:5000/api/holidays/HOLIDAY_ID
+
+### Create planned leave
+POST http://localhost:5000/api/leaves
+Content-Type: application/json
+
+{
+  "employee": "EMPLOYEE_ID",
+  "date": "2027-01-15",
+  "type": "PLANNED",
+  "reason": "Temporary API test"
+}
+
+### Approve leave
+PATCH http://localhost:5000/api/leaves/LEAVE_ID/status
+Content-Type: application/json
+
+{
+  "status": "APPROVED"
+}
+
+### Reject leave
+PATCH http://localhost:5000/api/leaves/LEAVE_ID/status
+Content-Type: application/json
+
+{
+  "status": "REJECTED"
+}
+
+### Create comp-off
+POST http://localhost:5000/api/leaves
+Content-Type: application/json
+
+{
+  "employee": "EMPLOYEE_ID",
+  "date": "2027-01-16",
+  "type": "COMP_OFF",
+  "reason": "Temporary comp-off API test"
+}
+
+### Get leaves
+GET http://localhost:5000/api/leaves
+
+### Delete planned leave
+DELETE http://localhost:5000/api/leaves/LEAVE_ID
+
+### Delete comp-off
+DELETE http://localhost:5000/api/leaves/COMPOFF_ID
+
+GET http://localhost:5000/api/assignments
+
+###
+GET http://localhost:5000/api/holidays
+
+###
+GET http://localhost:5000/api/leaves
+
+###
+GET http://localhost:5000/api/dashboard
+
+
+
+### January 2027 staffing requirements
+GET http://localhost:5000/api/scheduling/requirements?month=2027-01
+
+### Missing month - should return 400
+GET http://localhost:5000/api/scheduling/requirements
+
+### Invalid month - should return 400
+GET http://localhost:5000/api/scheduling/requirements?month=2027-13
+
+### Invalid month format - should return 400
+GET http://localhost:5000/api/scheduling/requirements?month=January-2027
+
+### February 2027 - should return 28 days
+GET http://localhost:5000/api/scheduling/requirements?month=2027-02
+
+
+
+### January 2027 employee availability
+GET http://localhost:5000/api/scheduling/availability?month=2027-01
+
+### February 2027 employee availability
+GET http://localhost:5000/api/scheduling/availability?month=2027-02
+
+### Missing month - expected 400
+GET http://localhost:5000/api/scheduling/availability
+
+### Invalid month - expected 400
+GET http://localhost:5000/api/scheduling/availability?month=2027-13
+
+### Invalid month format - expected 400
+GET http://localhost:5000/api/scheduling/availability?month=January-2027

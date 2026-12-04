@@ -1,4 +1,3 @@
-
 import {
   Pod,
   Employee,
@@ -39,10 +38,10 @@ export const getBrands = createListController(Brand, ["homePod"]);
 
 export const getProcesses = createListController(Process, ["brand"]);
 
-export const getAssignments = createListController(
-  Assignment,
-  ["employee", "process"]
-);
+export const getAssignments = createListController(Assignment, [
+  "employee",
+  "process",
+]);
 
 export const getHolidays = createListController(Holiday);
 
