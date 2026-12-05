@@ -358,3 +358,36 @@ GET http://localhost:5000/api/scheduling/availability?month=2027-13
 
 ### Invalid month format - expected 400
 GET http://localhost:5000/api/scheduling/availability?month=January-2027
+
+
+
+### Get process eligibility
+GET http://localhost:5000/api/scheduling/eligibility
+
+### Verify master assignments still exist
+GET http://localhost:5000/api/assignments
+
+### Verify active employees
+GET http://localhost:5000/api/employees
+
+### Verify processes
+GET http://localhost:5000/api/processes
+
+
+### Generate January 2027 roster
+POST http://localhost:5000/api/rosters/generate
+Content-Type: application/json
+
+{
+  "month": "2027-01"
+}
+
+
+### Get January 2027 roster
+GET http://localhost:5000/api/rosters/2027-01
+
+### Validate January 2027 roster
+GET http://localhost:5000/api/rosters/2027-01/validation
+
+### Check a month that has no roster
+GET http://localhost:5000/api/rosters/2027-02

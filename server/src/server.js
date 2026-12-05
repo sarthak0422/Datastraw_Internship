@@ -15,6 +15,8 @@ import holidayRoutes from "./routes/holiday.routes.js";
 import leaveRoutes from "./routes/leave.routes.js";
 import schedulingRoutes from "./routes/scheduling.routes.js";
 import availabilityRoutes from "./routes/availability.routes.js";
+import eligibilityRoutes from "./routes/eligibility.routes.js";
+import rosterRoutes from "./routes/roster.routes.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -42,6 +44,8 @@ app.use("/api/holidays", holidayRoutes);
 app.use("/api/leaves", leaveRoutes);
 app.use("/api/scheduling", schedulingRoutes);
 app.use("/api/scheduling/availability", availabilityRoutes);
+app.use("/api/scheduling/eligibility", eligibilityRoutes);
+app.use("/api/rosters", rosterRoutes);
 app.use("/api", dataRoutes);
 
 app.use((err, req, res, next) => {
