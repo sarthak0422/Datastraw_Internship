@@ -8,6 +8,6 @@
     "./seedData": "./seedData.js"
   },
   "scripts": {
-    "test": "node --test calendar/Calendar.test.js"
+    "test": "node --test calendar/Calendar.test.js scheduler/Allocation.test.js"
   }
 }

@@ -1,5 +1,8 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "./services/api";
+import Sidebar from "./components/Sidebar";
+import Topbar from "./components/Topbar";
 
 type ApiListResponse = {
   success: boolean;
@@ -131,6 +134,7 @@ function App() {
   });
 
   const [roster, setRoster] = useState<RosterResponse["data"] | null>(null);
+
   const [validation, setValidation] = useState<
     ValidationResponse["data"] | null
   >(null);
@@ -141,6 +145,8 @@ function App() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const [activeSection, setActiveSection] = useState("#overview");
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -221,6 +227,41 @@ function App() {
     loadDashboard();
   }, [loadDashboard]);
 
+  useEffect(() => {
+    const sections = [
+      "overview",
+      "monthly-roster",
+      "staffing-gaps",
+      "conflicts",
+    ];
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) =>
+              b.intersectionRatio - a.intersectionRatio,
+          )[0];
+
+        if (visible) {
+          setActiveSection(`#${visible.target.id}`);
+        }
+      },
+      {
+        rootMargin: "-15% 0px -65% 0px",
+        threshold: [0, 0.25, 0.5, 1],
+      },
+    );
+
+    sections.forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, [roster, validation]);
+
   const handleGenerate = async () => {
     if (!month) {
       setError("Please select a month.");
@@ -266,7 +307,10 @@ function App() {
 
     gaps.forEach((gap: any) => {
       const processName =
-        gap.processName || gap.process?.name || gap.category || "Uncategorized";
+        gap.processName ||
+        gap.process?.name ||
+        gap.category ||
+        "Uncategorized";
 
       if (!grouped.has(processName)) {
         grouped.set(processName, {
@@ -278,11 +322,16 @@ function App() {
 
       const item = grouped.get(processName)!;
 
-      item.totalUnfilled += Number(
+      const unfilled =
         gap.unfilledSlots ??
-          gap.missingSlots ??
-          Math.max(0, gap.required - (gap.assigned ?? gap.assignedCount ?? 0)),
-      );
+        gap.missingSlots ??
+        Math.max(
+          0,
+          Number(gap.required ?? 0) -
+            Number(gap.assigned ?? gap.assignedCount ?? 0),
+        );
+
+      item.totalUnfilled += Number(unfilled) || 0;
 
       const date = getDateKey(gap.date);
 
@@ -308,7 +357,6 @@ function App() {
 
     const firstDay = new Date(year, monthNumber - 1, 1);
     const daysInMonth = new Date(year, monthNumber, 0).getDate();
-
     const startingOffset = (firstDay.getDay() + 6) % 7;
 
     const days: CalendarDay[] = [];
@@ -377,41 +425,56 @@ function App() {
     );
   }, [assignments]);
 
+  const daysInSelectedMonth = useMemo(() => {
+    const [year, monthNumber] = month.split("-").map(Number);
+
+    if (!year || !monthNumber) return 0;
+
+    return new Date(year, monthNumber, 0).getDate();
+  }, [month]);
+
   const statCards = [
     {
       label: "Employees",
       value: counts.employees,
       detail: "Registered employees",
+      color: "text-blue-600",
     },
     {
       label: "Pods",
       value: counts.pods,
       detail: "Operational teams",
+      color: "text-violet-600",
     },
     {
       label: "Brands",
       value: counts.brands,
       detail: "Managed brands",
+      color: "text-indigo-600",
     },
     {
       label: "Processes",
       value: counts.processes,
       detail: "Configured processes",
+      color: "text-cyan-600",
     },
     {
       label: "Assignments",
       value: counts.assignments,
       detail: "Employee-process links",
+      color: "text-emerald-600",
     },
     {
       label: "Holidays",
       value: counts.holidays,
       detail: "Public holidays",
+      color: "text-amber-600",
     },
     {
       label: "Leave records",
       value: counts.leaves,
       detail: "Planned leave and comp-off",
+      color: "text-rose-600",
     },
   ];
 
@@ -429,670 +492,691 @@ function App() {
       : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
-                R
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <Sidebar activeSection={activeSection} />
+
+      <div className="min-w-0 flex-1">
+        {/* Connection status header */}
+        <header className="border-b border-slate-200 bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 lg:px-8">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">
+                Smart Roster Management System
+              </p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                Plan · Allocate · Operate
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    apiStatus === "Connected"
+                      ? "bg-emerald-500"
+                      : "bg-amber-500"
+                  }`}
+                />
+                <span className="text-slate-600">API: {apiStatus}</span>
               </div>
 
-              <span className="text-xl font-bold tracking-tight">
-                RosterFlow
-              </span>
-            </div>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Smart Roster Management System
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-sm">
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  apiStatus === "Connected" ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              <span className="text-slate-600">API: {apiStatus}</span>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2">
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  databaseStatus.startsWith("Connected")
-                    ? "bg-emerald-500"
-                    : "bg-amber-500"
-                }`}
-              />
-              <span className="text-slate-600">Database: {databaseStatus}</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-5 py-7 lg:px-8">
-        {/* Page heading and controls */}
-        <section className="mb-7 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
-              Management overview
-            </p>
-
-            <h1 className="mt-2 text-3xl font-bold tracking-tight">
-              Roster Dashboard
-            </h1>
-
-            <p className="mt-2 text-slate-500">
-              Monitor your workforce and generate monthly schedules.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Roster month
-              </span>
-
-              <input
-                type="month"
-                value={month}
-                onChange={(event) => setMonth(event.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
-
-            <button
-              onClick={loadDashboard}
-              disabled={loading || generating}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Refresh
-            </button>
-
-            <button
-              onClick={handleGenerate}
-              disabled={loading || generating || !month}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {generating ? "Generating..." : "Generate roster"}
-            </button>
-          </div>
-        </section>
-
-        {/* Errors and notices */}
-        {error && (
-          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            <strong className="font-semibold">Error: </strong>
-            {error}
-          </div>
-        )}
-
-        {notice && (
-          <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-            {notice}
-          </div>
-        )}
-
-        {/* System overview */}
-        <section className="mb-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold">System overview</h2>
-
-            {loading && (
-              <span className="text-xs text-slate-500">Loading data...</span>
-            )}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {statCards.map((card) => (
-              <div
-                key={card.label}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <p className="text-sm font-medium text-slate-500">
-                  {card.label}
-                </p>
-
-                <p className="mt-2 text-3xl font-bold tabular-nums">
-                  {loading ? "—" : card.value}
-                </p>
-
-                <p className="mt-1 text-xs text-slate-400">{card.detail}</p>
+              <div className="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-2">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    databaseStatus.startsWith("Connected")
+                      ? "bg-emerald-500"
+                      : "bg-amber-500"
+                  }`}
+                />
+                <span className="text-slate-600">
+                  Database: {databaseStatus}
+                </span>
               </div>
-            ))}
+            </div>
           </div>
-        </section>
+        </header>
 
-        {/* Roster summary and validation */}
-        <section className="mb-8 grid gap-5 lg:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+        <main className="mx-auto max-w-[1600px] px-5 py-7 lg:px-8">
+          <Topbar
+            month={month}
+            onMonthChange={setMonth}
+            onRefresh={loadDashboard}
+            onGenerate={handleGenerate}
+            loading={loading}
+            generating={generating}
+          />
+
+          {/* Errors and notices */}
+          {error && (
+            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              <strong className="font-semibold">Error: </strong>
+              {error}
+            </div>
+          )}
+
+          {notice && (
+            <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
+              {notice}
+            </div>
+          )}
+
+          {/* System overview */}
+          <section id="overview" className="mb-8 scroll-mt-6">
+            <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold">Monthly roster</h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Schedule status for {month}
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                  Management overview
                 </p>
+                <h2 className="mt-1 text-lg font-bold">System overview</h2>
               </div>
 
-              {roster && (
-                <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                  {roster.roster?.state ?? "DRAFT"}
+              {loading && (
+                <span className="text-xs text-slate-500">
+                  Loading data...
                 </span>
               )}
             </div>
 
-            {!roster ? (
-              <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
-                <p className="font-semibold text-slate-700">
-                  No roster generated
-                </p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {statCards.map((card) => (
+                <div
+                  key={card.label}
+                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <p className="text-sm font-medium text-slate-500">
+                    {card.label}
+                  </p>
 
-                <p className="mt-2 text-sm text-slate-500">
-                  Select a month and generate a roster to see assignments and
-                  staffing coverage here.
-                </p>
+                  <p
+                    className={`mt-2 text-3xl font-bold tabular-nums ${card.color}`}
+                  >
+                    {loading ? "—" : card.value}
+                  </p>
+
+                  <p className="mt-1 text-xs text-slate-400">{card.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Roster summary and validation */}
+          <section className="mb-8 grid gap-5 lg:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">Monthly roster</h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Schedule status for {month}
+                  </p>
+                </div>
+
+                {roster && (
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                    {roster.roster?.state ?? "DRAFT"}
+                  </span>
+                )}
               </div>
-            ) : (
-              <>
-                <div className="mt-6 grid gap-4 sm:grid-cols-3">
-                  <div className="rounded-lg bg-slate-50 p-4">
-                    <p className="text-xs font-medium text-slate-500">
-                      Saved assignments
-                    </p>
 
-                    <p className="mt-1 text-2xl font-bold">
-                      {roster.summary?.assignmentCount ?? assignments.length}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg bg-slate-50 p-4">
-                    <p className="text-xs font-medium text-slate-500">
-                      Primary assignments
-                    </p>
-
-                    <p className="mt-1 text-2xl font-bold">
-                      {roster.summary?.primaryCount ?? 0}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg bg-slate-50 p-4">
-                    <p className="text-xs font-medium text-slate-500">
-                      Backup assignments
-                    </p>
-
-                    <p className="mt-1 text-2xl font-bold">
-                      {roster.summary?.backupCount ?? 0}
-                    </p>
-                  </div>
+              {!roster ? (
+                <div className="mt-6 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-10 text-center">
+                  <p className="font-semibold text-slate-700">
+                    No roster generated
+                  </p>
+                  <p className="mt-2 text-sm text-slate-500">
+                    Select a month and generate a roster to see assignments and
+                    staffing coverage here.
+                  </p>
                 </div>
+              ) : (
+                <>
+                  <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                    <div className="rounded-lg bg-slate-50 p-4">
+                      <p className="text-xs font-medium text-slate-500">
+                        Saved assignments
+                      </p>
+                      <p className="mt-1 text-2xl font-bold">
+                        {roster.summary?.assignmentCount ?? assignments.length}
+                      </p>
+                    </div>
 
-                <div className="mt-5">
-                  <div className="mb-2 flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-600">
-                      Staffing coverage
-                    </span>
+                    <div className="rounded-lg bg-slate-50 p-4">
+                      <p className="text-xs font-medium text-slate-500">
+                        Primary assignments
+                      </p>
+                      <p className="mt-1 text-2xl font-bold">
+                        {roster.summary?.primaryCount ?? 0}
+                      </p>
+                    </div>
 
-                    <span className="font-bold tabular-nums">
-                      {coveragePercentage !== null
-                        ? `${coveragePercentage}%`
-                        : "—"}
-                    </span>
+                    <div className="rounded-lg bg-slate-50 p-4">
+                      <p className="text-xs font-medium text-slate-500">
+                        Backup assignments
+                      </p>
+                      <p className="mt-1 text-2xl font-bold">
+                        {roster.summary?.backupCount ?? 0}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-blue-600 transition-all"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Number(coveragePercentage ?? 0),
-                        )}%`,
-                      }}
-                    />
+                  <div className="mt-5">
+                    <div className="mb-2 flex items-center justify-between text-sm">
+                      <span className="font-medium text-slate-600">
+                        Staffing coverage
+                      </span>
+                      <span className="font-bold tabular-nums">
+                        {coveragePercentage !== null
+                          ? `${coveragePercentage}%`
+                          : "—"}
+                      </span>
+                    </div>
+
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-blue-600 transition-all"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Number(coveragePercentage ?? 0),
+                          )}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
 
-                <p className="mt-4 text-xs text-slate-400">
-                  Last generated: {formatDateTime(roster.roster?.generatedAt)}
-                </p>
-              </>
-            )}
-          </div>
+                  <p className="mt-4 text-xs text-slate-400">
+                    Last generated: {formatDateTime(roster.roster?.generatedAt)}
+                  </p>
+                </>
+              )}
+            </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-lg font-bold">Validation summary</h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Checks performed on the saved roster
-            </p>
-
-            {!validation ? (
-              <p className="mt-6 text-sm text-slate-500">
-                Generate a roster to view validation results.
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h2 className="text-lg font-bold">Validation summary</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Checks performed on the saved roster
               </p>
-            ) : (
-              <div className="mt-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Staffing gaps</span>
-                  <span className="font-bold tabular-nums">
-                    {validationSummary?.totalGaps ?? gaps.length}
+
+              {!validation ? (
+                <p className="mt-6 text-sm text-slate-500">
+                  Generate a roster to view validation results.
+                </p>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">
+                      Staffing gaps
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {validationSummary?.totalGaps ?? gaps.length}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">
+                      Unfilled slots
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {validationSummary?.totalUnfilledSlots ?? 0}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">Conflicts</span>
+                    <span className="font-bold tabular-nums">
+                      {validationSummary?.totalConflicts ?? conflicts.length}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-slate-600">
+                      Weekly-off overrides
+                    </span>
+                    <span className="font-bold tabular-nums">
+                      {validationSummary?.weeklyOffOverrides ??
+                        weeklyOffOverrides.length}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`rounded-lg p-3 text-sm font-semibold ${
+                      validationSummary?.isValid
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-800"
+                    }`}
+                  >
+                    {validationSummary?.isValid
+                      ? "No gaps or conflicts detected"
+                      : "Review the reported gaps and conflicts"}
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Roster views */}
+          {roster && (
+            <>
+              <section
+                id="monthly-roster"
+                className="mb-8 scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold">Roster Schedule</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {calendarMonthLabel} · Daily employee assignments
+                    </p>
+                  </div>
+
+                  <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("calendar")}
+                      className={`rounded-md px-3 py-2 text-xs font-semibold ${
+                        viewMode === "calendar"
+                          ? "bg-white text-blue-700 shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Calendar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("employees")}
+                      className={`rounded-md px-3 py-2 text-xs font-semibold ${
+                        viewMode === "employees"
+                          ? "bg-white text-blue-700 shadow-sm"
+                          : "text-slate-500 hover:text-slate-800"
+                      }`}
+                    >
+                      Employee Grid
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mb-4 flex flex-wrap gap-4 text-xs font-medium">
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+                    Primary
+                  </span>
+
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
+                    Backup
+                  </span>
+
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                    Staffing gap
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Unfilled slots</span>
-                  <span className="font-bold tabular-nums">
-                    {validationSummary?.totalUnfilledSlots ?? 0}
-                  </span>
-                </div>
+                {!assignments.length ? (
+                  <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
+                    <p className="font-semibold text-slate-700">
+                      No assignments available
+                    </p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Generate a roster to populate this schedule.
+                    </p>
+                  </div>
+                ) : viewMode === "calendar" ? (
+                  <div className="overflow-x-auto">
+                    <div className="min-w-[700px]">
+                      <div className="grid grid-cols-7 border-b border-slate-200">
+                        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
+                          (day) => (
+                            <div
+                              key={day}
+                              className="px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-500"
+                            >
+                              {day}
+                            </div>
+                          ),
+                        )}
+                      </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">Conflicts</span>
-                  <span className="font-bold tabular-nums">
-                    {validationSummary?.totalConflicts ?? conflicts.length}
-                  </span>
-                </div>
+                      <div className="grid grid-cols-7">
+                        {calendarDays.map((day, index) => (
+                          <div
+                            key={day?.date ?? `empty-${index}`}
+                            className={`min-h-[105px] border-b border-r border-slate-100 p-1.5 ${
+                              !day ? "bg-slate-50/70" : "bg-white"
+                            }`}
+                          >
+                            {day && (
+                              <>
+                                <div className="mb-1.5 flex items-center justify-between">
+                                  <span className="text-xs font-semibold text-slate-700">
+                                    {day.dayNumber}
+                                  </span>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-slate-600">
-                    Weekly-off overrides
-                  </span>
-                  <span className="font-bold tabular-nums">
-                    {validationSummary?.weeklyOffOverrides ??
-                      weeklyOffOverrides.length}
-                  </span>
+                                  {day.assignments.length > 0 && (
+                                    <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
+                                      {day.assignments.length}
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="space-y-1">
+                                  {day.assignments
+                                    .slice(0, 2)
+                                    .map((item: any, itemIndex: number) => (
+                                      <div
+                                        key={
+                                          item._id ??
+                                          `${day.date}-${itemIndex}`
+                                        }
+                                        title={`${getProcessName(
+                                          item,
+                                        )} · ${getEmployeeName(
+                                          item,
+                                        )} · ${getShiftLabel(item)}`}
+                                        className={`rounded border-l-[3px] px-1.5 py-1 ${
+                                          item.assignmentType === "PRIMARY"
+                                            ? "border-blue-500 bg-blue-50"
+                                            : "border-violet-500 bg-violet-50"
+                                        }`}
+                                      >
+                                        <p className="truncate text-[10px] font-bold text-slate-800">
+                                          {getProcessName(item)}
+                                        </p>
+
+                                        <p className="truncate text-[10px] text-slate-700">
+                                          {getEmployeeName(item)}
+                                        </p>
+
+                                        <p className="truncate text-[9px] text-slate-500">
+                                          {getShiftLabel(item)}
+                                        </p>
+                                      </div>
+                                    ))}
+
+                                  {day.assignments.length > 2 && (
+                                    <p className="px-1 text-[10px] font-semibold text-slate-500">
+                                      +{day.assignments.length - 2} more
+                                    </p>
+                                  )}
+
+                                  {day.assignments.length === 0 && (
+                                    <p className="pt-3 text-center text-[10px] text-slate-300">
+                                      —
+                                    </p>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[850px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-slate-50">
+                          <th className="sticky left-0 z-10 min-w-[170px] bg-slate-50 px-3 py-3 text-xs font-bold uppercase text-slate-500">
+                            Employee
+                          </th>
+
+                          <th className="min-w-[110px] px-3 py-3 text-xs font-bold uppercase text-slate-500">
+                            Pod
+                          </th>
+
+                          {Array.from(
+                            { length: daysInSelectedMonth },
+                            (_, index) => index + 1,
+                          ).map((day) => (
+                            <th
+                              key={day}
+                              className="min-w-[42px] px-1 py-3 text-center text-[10px] font-semibold text-slate-500"
+                            >
+                              {day}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {employeeRows.map((employee) => (
+                          <tr
+                            key={employee.id}
+                            className="border-b border-slate-100 hover:bg-slate-50"
+                          >
+                            <td className="sticky left-0 z-10 bg-white px-3 py-3">
+                              <p className="text-xs font-semibold text-slate-800">
+                                {employee.name}
+                              </p>
+                            </td>
+
+                            <td className="px-3 py-3 text-xs text-slate-500">
+                              {employee.pod}
+                            </td>
+
+                            {Array.from(
+                              { length: daysInSelectedMonth },
+                              (_, index) => index + 1,
+                            ).map((day) => {
+                              const date = `${month}-${String(day).padStart(
+                                2,
+                                "0",
+                              )}`;
+
+                              const dayAssignments =
+                                employee.assignments.filter(
+                                  (assignment: any) =>
+                                    getDateKey(assignment.date) === date,
+                                );
+
+                              return (
+                                <td
+                                  key={day}
+                                  className="px-1 py-2 text-center"
+                                >
+                                  {dayAssignments.length > 0 ? (
+                                    <div
+                                      title={dayAssignments
+                                        .map(
+                                          (assignment: any) =>
+                                            `${getProcessName(
+                                              assignment,
+                                            )} · ${getShiftLabel(assignment)}`,
+                                        )
+                                        .join("\n")}
+                                      className={`mx-auto flex h-7 w-7 items-center justify-center rounded text-[9px] font-bold ${
+                                        dayAssignments.some(
+                                          (assignment: any) =>
+                                            assignment.assignmentType ===
+                                            "PRIMARY",
+                                        )
+                                          ? "bg-blue-100 text-blue-700"
+                                          : "bg-violet-100 text-violet-700"
+                                      }`}
+                                    >
+                                      {dayAssignments.length}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[10px] text-slate-200">
+                                      —
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+
+                    <p className="mt-3 text-xs text-slate-400">
+                      Numbers indicate assignments for that employee on that
+                      date. Hover over a cell to inspect process and shift
+                      details.
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {/* Staffing gaps and conflicts */}
+              <section className="mb-8 grid gap-5 lg:grid-cols-2">
+                <div
+                  id="staffing-gaps"
+                  className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-bold">Staffing gaps</h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Unfilled positions grouped by process
+                      </p>
+                    </div>
+
+                    <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
+                      {gapsByCategory.length} categories
+                    </span>
+                  </div>
+
+                  {gapsByCategory.length === 0 ? (
+                    <p className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                      No staffing gaps reported.
+                    </p>
+                  ) : (
+                    <div className="mt-4 space-y-2">
+                      {gapsByCategory.map((category) => (
+                        <div
+                          key={category.processName}
+                          className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-800">
+                              {category.processName}
+                            </p>
+
+                            <p className="mt-1 text-xs text-slate-500">
+                              {category.affectedDays.size} affected days
+                            </p>
+                          </div>
+
+                          <div className="shrink-0 text-right">
+                            <p className="text-lg font-bold text-amber-700">
+                              {category.totalUnfilled}
+                            </p>
+                            <p className="text-[10px] text-slate-500">
+                              unfilled slots
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div
-                  className={`rounded-lg p-3 text-sm font-semibold ${
-                    validationSummary?.isValid
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-800"
-                  }`}
+                  id="conflicts"
+                  className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
                 >
-                  {validationSummary?.isValid
-                    ? "No gaps or conflicts detected"
-                    : "Review the reported gaps and conflicts"}
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Roster views */}
-        {roster && (
-          <>
-            <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">Roster Schedule</h2>
+                  <h2 className="text-lg font-bold">Conflicts</h2>
 
                   <p className="mt-1 text-sm text-slate-500">
-                    {calendarMonthLabel} · Daily employee assignments
-                  </p>
-                </div>
-
-                <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-1">
-                  <button
-                    onClick={() => setViewMode("calendar")}
-                    className={`rounded-md px-3 py-2 text-xs font-semibold ${
-                      viewMode === "calendar"
-                        ? "bg-white text-blue-700 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Calendar
-                  </button>
-
-                  <button
-                    onClick={() => setViewMode("employees")}
-                    className={`rounded-md px-3 py-2 text-xs font-semibold ${
-                      viewMode === "employees"
-                        ? "bg-white text-blue-700 shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
-                    }`}
-                  >
-                    Employee Grid
-                  </button>
-                </div>
-              </div>
-
-              <div className="mb-4 flex flex-wrap gap-4 text-xs font-medium">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-                  Primary
-                </span>
-
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-violet-500" />
-                  Backup
-                </span>
-
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                  Staffing gap
-                </span>
-              </div>
-
-              {!assignments.length ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-12 text-center">
-                  <p className="font-semibold text-slate-700">
-                    No assignments available
+                    Availability and scheduling issues
                   </p>
 
-                  <p className="mt-2 text-sm text-slate-500">
-                    Generate a roster to populate this schedule.
-                  </p>
-                </div>
-              ) : viewMode === "calendar" ? (
-                /* Compact monthly calendar */
-                <div className="overflow-x-auto">
-                  <div className="min-w-[700px]">
-                    <div className="grid grid-cols-7 border-b border-slate-200">
-                      {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
-                        (day) => (
-                          <div
-                            key={day}
-                            className="px-1 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-slate-500"
-                          >
-                            {day}
-                          </div>
-                        ),
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-7">
-                      {calendarDays.map((day, index) => (
-                        <div
-                          key={day?.date ?? `empty-${index}`}
-                          className={`min-h-[105px] border-b border-r border-slate-100 p-1.5 ${
-                            !day ? "bg-slate-50/70" : "bg-white"
-                          }`}
-                        >
-                          {day && (
-                            <>
-                              <div className="mb-1.5 flex items-center justify-between">
-                                <span className="text-xs font-semibold text-slate-700">
-                                  {day.dayNumber}
-                                </span>
-
-                                {day.assignments.length > 0 && (
-                                  <span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">
-                                    {day.assignments.length}
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="space-y-1">
-                                {day.assignments
-                                  .slice(0, 2)
-                                  .map((item: any, itemIndex: number) => (
-                                    <div
-                                      key={
-                                        item._id ?? `${day.date}-${itemIndex}`
-                                      }
-                                      title={`${getProcessName(
-                                        item,
-                                      )} · ${getEmployeeName(
-                                        item,
-                                      )} · ${getShiftLabel(item)}`}
-                                      className={`rounded border-l-[3px] px-1.5 py-1 ${
-                                        item.assignmentType === "PRIMARY"
-                                          ? "border-blue-500 bg-blue-50"
-                                          : "border-violet-500 bg-violet-50"
-                                      }`}
-                                    >
-                                      <p className="truncate text-[10px] font-bold text-slate-800">
-                                        {getProcessName(item)}
-                                      </p>
-
-                                      <p className="truncate text-[10px] text-slate-700">
-                                        {getEmployeeName(item)}
-                                      </p>
-
-                                      <p className="truncate text-[9px] text-slate-500">
-                                        {getShiftLabel(item)}
-                                      </p>
-                                    </div>
-                                  ))}
-
-                                {day.assignments.length > 2 && (
-                                  <p className="px-1 text-[10px] font-semibold text-slate-500">
-                                    +{day.assignments.length - 2} more
-                                  </p>
-                                )}
-
-                                {day.assignments.length === 0 && (
-                                  <p className="pt-3 text-center text-[10px] text-slate-300">
-                                    —
-                                  </p>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                /* Employee-oriented roster grid */
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[850px] border-collapse text-left">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50">
-                        <th className="sticky left-0 z-10 min-w-[170px] bg-slate-50 px-3 py-3 text-xs font-bold uppercase text-slate-500">
-                          Employee
-                        </th>
-
-                        <th className="min-w-[110px] px-3 py-3 text-xs font-bold uppercase text-slate-500">
-                          Pod
-                        </th>
-
-                        {Array.from(
-                          {
-                            length: new Date(
-                              Number(month.slice(0, 4)),
-                              Number(month.slice(5, 7)),
-                              0,
-                            ).getDate(),
-                          },
-                          (_, index) => index + 1,
-                        ).map((day) => (
-                          <th
-                            key={day}
-                            className="min-w-[42px] px-1 py-3 text-center text-[10px] font-semibold text-slate-500"
-                          >
-                            {day}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {employeeRows.map((employee) => (
-                        <tr
-                          key={employee.id}
-                          className="border-b border-slate-100 hover:bg-slate-50"
-                        >
-                          <td className="sticky left-0 z-10 bg-white px-3 py-3">
-                            <p className="text-xs font-semibold text-slate-800">
-                              {employee.name}
-                            </p>
-                          </td>
-
-                          <td className="px-3 py-3 text-xs text-slate-500">
-                            {employee.pod}
-                          </td>
-
-                          {Array.from(
-                            {
-                              length: new Date(
-                                Number(month.slice(0, 4)),
-                                Number(month.slice(5, 7)),
-                                0,
-                              ).getDate(),
-                            },
-                            (_, index) => index + 1,
-                          ).map((day) => {
-                            const date = `${month}-${String(day).padStart(
-                              2,
-                              "0",
-                            )}`;
-
-                            const dayAssignments = employee.assignments.filter(
-                              (assignment: any) =>
-                                getDateKey(assignment.date) === date,
-                            );
-
-                            return (
-                              <td key={day} className="px-1 py-2 text-center">
-                                {dayAssignments.length > 0 ? (
-                                  <div
-                                    title={dayAssignments
-                                      .map(
-                                        (assignment: any) =>
-                                          `${getProcessName(
-                                            assignment,
-                                          )} · ${getShiftLabel(assignment)}`,
-                                      )
-                                      .join("\n")}
-                                    className={`mx-auto flex h-7 w-7 items-center justify-center rounded text-[9px] font-bold ${
-                                      dayAssignments.some(
-                                        (assignment: any) =>
-                                          assignment.assignmentType ===
-                                          "PRIMARY",
-                                      )
-                                        ? "bg-blue-100 text-blue-700"
-                                        : "bg-violet-100 text-violet-700"
-                                    }`}
-                                  >
-                                    {dayAssignments.length}
-                                  </div>
-                                ) : (
-                                  <span className="text-[10px] text-slate-200">
-                                    —
-                                  </span>
-                                )}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-
-                  <p className="mt-3 text-xs text-slate-400">
-                    Select a cell to see its assignment details in the browser
-                    tooltip. Numbers indicate assignments for that employee on
-                    that date.
-                  </p>
-                </div>
-              )}
-            </section>
-
-            {/* Staffing gaps and conflicts */}
-            <section className="mb-8 grid gap-5 lg:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold">Staffing gaps</h2>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      Unfilled positions grouped by process
+                  {conflicts.length === 0 ? (
+                    <p className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
+                      No conflicts reported.
                     </p>
-                  </div>
+                  ) : (
+                    <div className="mt-4 max-h-[350px] space-y-3 overflow-y-auto">
+                      {conflicts.map((conflict: any, index: number) => (
+                        <div
+                          key={`${conflict.type}-${conflict.date}-${index}`}
+                          className="rounded-lg border border-red-200 bg-red-50 p-3"
+                        >
+                          <p className="font-semibold text-red-800">
+                            {String(
+                              conflict.type || "Scheduling conflict",
+                            ).replaceAll("_", " ")}
+                          </p>
 
-                  <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">
-                    {gapsByCategory.length} categories
-                  </span>
+                          <p className="mt-1 text-xs text-slate-600">
+                            {formatDate(conflict.date)} ·{" "}
+                            {conflict.employeeName ?? ""}
+                          </p>
+
+                          <p className="mt-1 text-sm text-slate-700">
+                            {conflict.message ?? "Review this assignment."}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+              </section>
 
-                {gapsByCategory.length === 0 ? (
-                  <p className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-                    No staffing gaps reported.
-                  </p>
-                ) : (
-                  <div className="mt-4 space-y-2">
-                    {gapsByCategory.map((category) => (
-                      <div
-                        key={category.processName}
-                        className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50 p-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-800">
-                            {category.processName}
-                          </p>
-
-                          <p className="mt-1 text-xs text-slate-500">
-                            {category.affectedDays.size} affected days
-                          </p>
-                        </div>
-
-                        <div className="shrink-0 text-right">
-                          <p className="text-lg font-bold text-amber-700">
-                            {category.totalUnfilled}
-                          </p>
-
-                          <p className="text-[10px] text-slate-500">
-                            unfilled slots
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-bold">Conflicts</h2>
-
+              {/* Weekly-off overrides */}
+              <section className="mb-8 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 className="text-lg font-bold">Weekly-off overrides</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Availability and scheduling issues
+                  Employees assigned on their preferred weekly-off day
                 </p>
 
-                {conflicts.length === 0 ? (
+                {weeklyOffOverrides.length === 0 ? (
                   <p className="mt-5 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-                    No conflicts reported.
+                    No weekly-off overrides reported.
                   </p>
                 ) : (
-                  <div className="mt-4 max-h-[350px] space-y-3 overflow-y-auto">
-                    {conflicts.map((conflict: any, index: number) => (
-                      <div
-                        key={`${conflict.type}-${conflict.date}-${index}`}
-                        className="rounded-lg border border-red-200 bg-red-50 p-3"
-                      >
-                        <p className="font-semibold text-red-800">
-                          {String(
-                            conflict.type || "Scheduling conflict",
-                          ).replaceAll("_", " ")}
-                        </p>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[500px] text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                          <th className="px-3 py-3">Employee</th>
+                          <th className="px-3 py-3">Date</th>
+                          <th className="px-3 py-3">Process</th>
+                          <th className="px-3 py-3">Reason</th>
+                        </tr>
+                      </thead>
 
-                        <p className="mt-1 text-xs text-slate-600">
-                          {formatDate(conflict.date)} ·{" "}
-                          {conflict.employeeName ?? ""}
-                        </p>
-
-                        <p className="mt-1 text-sm text-slate-700">
-                          {conflict.message ?? "Review this assignment."}
-                        </p>
-                      </div>
-                    ))}
+                      <tbody>
+                        {weeklyOffOverrides.map(
+                          (item: any, index: number) => (
+                            <tr
+                              key={item._id ?? index}
+                              className="border-b border-slate-100"
+                            >
+                              <td className="px-3 py-3 font-medium">
+                                {item.employeeName ??
+                                  item.employee?.name ??
+                                  "Unknown employee"}
+                              </td>
+                              <td className="px-3 py-3 text-slate-600">
+                                {formatDate(item.date)}
+                              </td>
+                              <td className="px-3 py-3 text-slate-600">
+                                {item.processName ??
+                                  item.process?.name ??
+                                  "—"}
+                              </td>
+                              <td className="px-3 py-3 text-slate-600">
+                                {item.reason ?? "Preferred weekly-off override"}
+                              </td>
+                            </tr>
+                          ),
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 )}
-              </div>
-            </section>
-          </>
-        )}
+              </section>
+            </>
+          )}
 
-        <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">
-          RosterFlow · Datastraw Technologies Assessment
-        </footer>
-      </main>
+          <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+            RosterFlow · Datastraw Technologies Assessment
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }
