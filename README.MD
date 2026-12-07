@@ -45,6 +45,10 @@ The sample dataset contains 36 employees, 5 pods, 20 brands, 43 processes, 120 r
 ### Testing
 - Node.js built-in test runner (`node:test`)
 
+### Deployment
+- Render (Frontend and Backend)
+- MongoDB Atlas (Database)
+
 ### Development Tools
 - Visual Studio Code
 - Git and GitHub
@@ -72,7 +76,7 @@ React + TypeScript Frontend
 
 The shared scheduling logic is separated from the backend so that calendar calculations and allocation rules can be tested independently.
 
-### Main project structure
+### Main Project Structure
 
 ```text
 Datastraw_Internship/
@@ -112,6 +116,17 @@ Datastraw_Internship/
 │   ├── seedData.js
 │   └── package.json
 │
+├── screenshots/
+│   ├── dashboard.png
+│   ├── employees.png
+│   ├── pods.png
+│   ├── brands.png
+│   ├── processes.png
+│   ├── assignments.png
+│   ├── leaves-holidays.png
+│   ├── monthly-roster.png
+│   └── roster-validation.png
+│
 ├── api-tests.http
 ├── package.json
 ├── .gitignore
@@ -141,7 +156,7 @@ Each process can have its own operating calendar and staffing requirements.
 
 The scheduling engine supports these calendar types:
 
-| Calendar | Operating rule |
+| Calendar | Operating Rule |
 |---|---|
 | `ALL_365` | Operates every day, including Sundays and public holidays |
 | `ALL_EXCEPT_HOLIDAYS` | Operates every day except public holidays |
@@ -179,7 +194,7 @@ The scheduling engine considers:
 7. Weekly-off preferences.
 8. Existing shift overlaps.
 
-When staffing requirements cannot be satisfied, the application should report unfilled staffing slots rather than inventing employees or silently treating the requirement as fulfilled.
+When staffing requirements cannot be satisfied, the application reports unfilled staffing slots rather than inventing employees or silently treating the requirement as fulfilled.
 
 ### 4.5 Roster Validation
 
@@ -317,20 +332,20 @@ Install the following:
 - Git.
 - Visual Studio Code (recommended).
 
-### Step 1: Clone the repository
+### Step 1: Clone the Repository
 
 ```bash
 git clone https://github.com/sarthak0422/Datastraw_Internship.git
 cd Datastraw_Internship
 ```
 
-### Step 2: Install dependencies
+### Step 2: Install Dependencies
 
 ```bash
 npm install
 ```
 
-### Step 3: Configure environment variables
+### Step 3: Configure Environment Variables
 
 Create a `.env` file inside the `server` directory.
 
@@ -346,7 +361,7 @@ CLIENT_URL=http://localhost:5173
 
 Never commit the actual `.env` file or MongoDB credentials.
 
-### Step 4: Seed the database
+### Step 4: Seed the Database
 
 From the project root:
 
@@ -358,7 +373,7 @@ This initializes the database with the sample operational dataset.
 
 Only run the seed command when you intend to initialize or reset the sample data according to the seed implementation.
 
-### Step 5: Start the backend
+### Step 5: Start the Backend
 
 ```bash
 npm run dev:server
@@ -370,7 +385,7 @@ The backend should be available at:
 http://localhost:5000
 ```
 
-### Step 6: Start the frontend
+### Step 6: Start the Frontend
 
 Open another terminal:
 
@@ -448,9 +463,9 @@ Run the frontend production build:
 npm run build
 ```
 
-### Current test results
+### Current Test Results
 
-| Test suite | Tests | Result |
+| Test Suite | Tests | Result |
 |---|---:|---|
 | Calendar | 14 | Passed |
 | Allocation | 7 | Passed |
@@ -474,7 +489,7 @@ These results represent the shared calendar and allocation test suites. They do 
 
 The sample dataset is designed to represent a multi-brand operations team.
 
-| Collection | Sample records |
+| Collection | Sample Records |
 |---|---:|
 | Employees | 36 |
 | Pods | 5 |
@@ -524,7 +539,7 @@ The availability service considers approved leave and other applicable availabil
 
 If the dedicated employee is unavailable, the scheduler can consider eligible backup employees for the affected processes.
 
-If no eligible replacement is available, the system should report the resulting staffing gap for the operations manager rather than silently treating the process as fully staffed.
+If no eligible replacement is available, the system reports the resulting staffing gap for the operations manager rather than silently treating the process as fully staffed.
 
 ### 5. How does your system handle conflicting requirements or insufficient staffing?
 
@@ -588,19 +603,235 @@ Potential improvements include:
 - Notifications for roster changes.
 - Improved scheduling optimization for larger teams.
 
-## 14. Repository
+## 14. Deployment Information
 
-GitHub:
+The Smart Roster Management System is deployed using Render, with the frontend and backend hosted as separate services.
 
+MongoDB Atlas is used as the cloud database.
+
+### Live Application URLs
+
+| Component | Platform | URL |
+|---|---|---|
+| Frontend | Render | https://datastraw-roster-frontend.onrender.com/ |
+| Backend | Render | https://datastraw-internship.onrender.com/ |
+| Database | MongoDB Atlas | Cloud-hosted database |
+
+### Deployment Architecture
+
+```text
+       User / Browser
+             |
+             v
+      React Frontend
+         (Render)
+             |
+             | HTTPS / REST API
+             |
+             v
+      Express Backend
+         (Render)
+             |
+             v
+        Mongoose
+             |
+             v
+       MongoDB Atlas
+```
+
+### Deployment Configuration
+
+- The React frontend is deployed independently from the backend.
+- The frontend communicates with the backend using REST API requests.
+- The backend connects to MongoDB Atlas using environment-based configuration.
+- Environment variables and database credentials are configured in the hosting environment.
+- Sensitive credentials are excluded from the public GitHub repository.
+
+### Live Links
+
+**Frontend Application:**  
+https://datastraw-roster-frontend.onrender.com/
+
+**Backend Service:**  
+https://datastraw-internship.onrender.com/
+
+**GitHub Repository:**  
 https://github.com/sarthak0422/Datastraw_Internship
 
-## 15. Author
+The application was deployed successfully on Render. Availability of individual application features depends on the deployed backend, database connection and configured environment variables.
+
+## 15. Application Screenshots
+
+Screenshots of important application screens are included in the `screenshots/` directory.
+
+These screenshots are intended to demonstrate the application's user interface and its main operational workflows.
+
+### 15.1 Dashboard
+
+Provides an overview of the operational data and workforce information.
+
+<!-- ![Dashboard](screenshots/dashboard.png) -->
+
+### 15.2 Employee Management
+
+Displays employee records and employee management functionality.
+
+<!-- ![Employee Management](screenshots/employees.png) -->
+
+### 15.3 Pod Management
+
+Displays operational pods and their associated information.
+
+<!-- ![Pod Management](screenshots/pods.png) -->
+
+### 15.4 Brand Management
+
+Displays brands configured in the application.
+
+<!-- ![Brand Management](screenshots/brands.png) -->
+
+### 15.5 Process Management
+
+Displays processes and their operating requirements.
+
+<!-- ![Process Management](screenshots/processes.png) -->
+
+### 15.6 Resource Assignments
+
+Displays primary and backup employee-to-process assignments.
+
+<!-- ![Resource Assignments](screenshots/assignments.png) -->
+
+### 15.7 Leave and Holiday Management
+
+Displays employee leave and public holiday information.
+
+<!-- ![Leaves and Holidays](screenshots/leaves-holidays.png) -->
+
+### 15.8 Monthly Roster
+
+Displays the generated monthly roster and employee schedules.
+
+<!-- ![Monthly Roster](screenshots/monthly-roster.png) -->
+
+### 15.9 Roster Validation
+
+Displays roster validation results, staffing gaps and scheduling conflicts.
+
+<!-- ![Roster Validation](screenshots/roster-validation.png) -->
+
+
+## 16. Approach Note
+
+### 16.1 Problem Understanding
+
+The objective was to develop a Smart Roster Management System that helps operations managers manage employees, brands, processes, resource assignments and monthly workforce schedules.
+
+The main challenge was to design a flexible scheduling system that could handle different process calendars, employee availability, primary and backup assignments, weekly offs and minimum staffing requirements.
+
+### 16.2 Development Approach
+
+I approached the project by separating the application into three major areas:
+
+**1. Data Management**
+
+Designed separate models for employees, pods, brands, processes, assignments, leaves and holidays.
+
+**2. Scheduling Logic**
+
+Developed reusable calendar and allocation logic to calculate staffing requirements, evaluate employee availability and generate monthly rosters.
+
+**3. Frontend and Integration**
+
+Built a React and TypeScript interface that communicates with the Express backend through REST APIs.
+
+This separation makes the application easier to maintain, test and extend.
+
+### 16.3 Scheduling Approach
+
+The scheduling engine follows a deterministic allocation strategy.
+
+It evaluates process-specific operating calendars and staffing requirements, checks employee eligibility and availability, prioritizes primary resources and considers backup resources when required.
+
+It also prevents overlapping assignments and identifies unfilled staffing slots when sufficient resources are unavailable.
+
+Preferred weekly offs are treated as soft constraints, while operational coverage and scheduling conflicts receive higher priority.
+
+### 16.4 Technology and Design Decisions
+
+- React and TypeScript were selected for a structured and maintainable frontend.
+- Node.js and Express.js were used to develop REST APIs.
+- MongoDB and Mongoose were used to manage operational entities and their relationships.
+- Shared scheduling logic was separated from backend API implementation to support independent testing.
+- Deterministic scheduling rules were preferred to make roster generation predictable and explainable.
+- Separate frontend and backend deployments provide independent service configuration and deployment.
+
+### 16.5 Testing and Validation
+
+The shared calendar and allocation modules were tested using Node.js's built-in test runner.
+
+The project includes 21 passing unit tests covering:
+
+- Calendar calculations.
+- Holiday handling.
+- Employee allocation.
+- Primary and backup resource selection.
+- Shift-conflict prevention.
+- Unfilled staffing requirements.
+- Preferred weekly-off handling.
+- Overnight shift conflicts.
+
+The frontend production build was also verified before deployment.
+
+These test results cover the shared scheduling modules and should not be interpreted as complete end-to-end coverage.
+
+### 16.6 Deployment Approach
+
+The frontend and backend were deployed independently using Render.
+
+MongoDB Atlas was used as the cloud database.
+
+The frontend connects to the deployed backend through REST APIs. Deployment-specific configuration and sensitive credentials are managed through environment variables rather than committed to source control.
+
+### 16.7 Future Scope
+
+With additional development time, I would focus on:
+
+- Roster versioning and publishing.
+- Improved weekly-off fairness.
+- Roster exports.
+- Manager and pod-lead approval workflows.
+- Impact previews for availability changes.
+- Scheduling optimization for larger datasets.
+- More comprehensive integration and end-to-end tests.
+
+### 16.8 Conclusion
+
+The project demonstrates how operational scheduling can be structured using configurable business rules, reusable scheduling logic and a centralized management interface.
+
+My primary focus was to build a modular, maintainable and explainable solution that addresses the core requirements of the Datastraw Technologies AI + Tech Internship Assessment.
+
+## 17. Final Submission Information
+
+### Project Deliverables
+
+| Deliverable | Details |
+|---|---|
+| GitHub Repository | https://github.com/sarthak0422/Datastraw_Internship |
+| Live Frontend | https://datastraw-roster-frontend.onrender.com/ |
+| Live Backend | https://datastraw-internship.onrender.com/ |
+| Project Documentation | This README.md |
+| Application Screenshots | `screenshots/` directory |
+| Approach Note | Section 16 of this README |
+
+
+## 18. Author
 
 **Sarthak Suresh Tambde**
 
-B.E — Information Technology
+B.E. — Information Technology
 
-LinkedIn: https://linkedin.com/in/sarthaktambde 
+LinkedIn: https://linkedin.com/in/sarthaktambde
 
 Portfolio: https://sarthaktambde.vercel.app/
 
